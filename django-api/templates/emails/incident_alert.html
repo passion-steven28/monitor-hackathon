@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Incident Alert</title>
+  </head>
+  <body style="font-family: Inter, Arial, sans-serif; line-height: 1.6; color: #111; max-width: 600px; margin: 0 auto; padding: 24px;">
+    <h1 style="font-size: 20px; margin-bottom: 4px;">Production error detected</h1>
+    <p style="color: #666; margin-top: 0;">Incident #{{ incident.id }} · {{ incident.service_name }}</p>
+
+    <div style="background: #fef2f2; border-left: 4px solid #ef4444; padding: 12px 16px; margin: 20px 0; border-radius: 4px;">
+      <strong style="display: block; margin-bottom: 4px;">Error</strong>
+      <span style="color: #333;">{{ incident.error_message }}</span>
+    </div>
+
+    {% if fix.explanation %}
+    <div style="background: #f0fdf4; border-left: 4px solid #22c55e; padding: 12px 16px; margin: 20px 0; border-radius: 4px;">
+      <strong style="display: block; margin-bottom: 4px;">AI suggestion</strong>
+      <span style="color: #333;">{{ fix.explanation }}</span>
+      {% if fix.fix_summary %}
+      <p style="margin: 8px 0 0; font-size: 14px; color: #666;"><em>{{ fix.fix_summary }}</em></p>
+      {% endif %}
+    </div>
+    {% elif ai_error %}
+    <div style="background: #fffbeb; border-left: 4px solid #f59e0b; padding: 12px 16px; margin: 20px 0; border-radius: 4px;">
+      <strong style="display: block; margin-bottom: 4px;">AI analysis skipped</strong>
+      <span style="color: #333;">{{ ai_error }}</span>
+    </div>
+    {% endif %}
+
+    {% if incident.stack_trace %}
+    <details style="margin: 20px 0;">
+      <summary style="cursor: pointer; font-weight: 600;">Stack trace</summary>
+      <pre style="background: #f4f4f5; padding: 12px; overflow-x: auto; font-size: 12px; border-radius: 4px;">{{ incident.stack_trace }}</pre>
+    </details>
+    {% endif %}
+
+    <p style="margin-top: 28px;">
+      <a
+        href="{{ incident_url }}"
+        style="background-color: #111; color: white; padding: 10px 20px; text-decoration: none; border-radius: 6px; display: inline-block;"
+      >
+        View in dashboard
+      </a>
+      {% if pr_url %}
+      <a
+        href="{{ pr_url }}"
+        style="background-color: #2563eb; color: white; padding: 10px 20px; text-decoration: none; border-radius: 6px; display: inline-block; margin-left: 8px;"
+      >
+        Open pull request
+      </a>
+      {% endif %}
+    </p>
+
+    <p style="color: #999; font-size: 12px; margin-top: 32px;">
+      Sent by Monitor Hackathon · fingerprint {{ incident.fingerprint }}
+    </p>
+  </body>
+</html>
