@@ -1,0 +1,68 @@
+services:
+  django-api:
+    build: ./django-api
+    ports:
+      - "8000:8000"
+    env_file: ./django-api/.env
+    volumes:
+      - ./django-api:/app
+    depends_on:
+      - loki
+
+  loki:
+    image: grafana/loki:3.0.0
+    ports:
+      - "3100:3100"
+    volumes:
+      - ./loki/loki-config.yml:/etc/loki/local-config.yaml
+    command: -config.file=/etc/loki/local-config.yaml
+
+  grafana:
+    image: grafana/grafana:11.0.0
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning
+    environment:
+      - GF_AUTH_ANONYMOUS_ENABLED=true
+      - GF_AUTH_ANONYMOUS_ORG_ROLE=Admin
+      - GF_AUTH_DISABLE_LOGIN_FORM=true
+    depends_on:
+      - loki
+      - prometheus
+
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --web.enable-lifecycle
+
+  sample-app:
+    build: ./sample-app
+    ports:
+      - "5001:5000"
+    environment:
+      - LOKI_URL=http://loki:3100
+      - SERVICE_NAME=sample-app
+      - DJANGO_WEBHOOK_URL=http://django-api:8000/api/webhooks/grafana/
+      - SELF_URL=http://127.0.0.1:5000
+    depends_on:
+      - loki
+      - django-api
+
+  dashboard:
+    build:
+      context: ./dashboard
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8000
+    ports:
+      - "3001:3000"
+    environment:
+      - API_URL=http://django-api:8000
+      - NEXT_PUBLIC_API_URL=http://localhost:8000
+    depends_on:
+      - django-api
